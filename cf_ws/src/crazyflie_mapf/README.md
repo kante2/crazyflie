@@ -345,15 +345,16 @@ ros2 launch crazyflie_mapf mirror.launch.py real:=none     # 시뮬레이션만
 시뮬레이션도 `start` 명령을 기다린다.
 `/mirror/status`와 로그에서 각 실기체의 `ready` 여부를 확인한 뒤 위의 `start` 명령을 보낸다.
 
-### 종료하면 실기체는 착륙 → 모터 정지 → 전원 끔
+### 종료하면 실기체는 착륙 → 모터 정지 (전원은 켜 둠)
 
 실기체 쪽(실기체 서버, 모캡, mirror 노드)은 `mirror_real.launch.py`로 **시뮬레이션과 별도 프로세스**에서 돈다.
 그래서 시뮬레이션이 어떻게 꺼져도(Ctrl+C, `docker/mapf.sh stop`, Gazebo·RViz 창 닫기, 충돌) 실기체 서버는 살아 있고:
 
 1. mirror 노드가 시뮬레이션이 사라진 것을 `sim_timeout`(1초) 안에 감지하고 날던 기체를 바닥까지 착륙시킨다.
 2. 착륙이 끝나면 비행했던 기체에 모터 정지(emergency)를 보내고 종료한다. 실기체 서버도 함께 닫힌다.
-3. `docker/mapf.sh`가 이를 최대 25초 기다린 뒤 무선으로 전원을 끄고, 응답이 없어진 것까지 확인한다
-   (`MAPF_POWER_OFF=0`이면 전원은 켜 둔다). USB로 충전 중인 기체는 전원이 다시 켜질 수 있다.
+3. `docker/mapf.sh`가 이를 최대 25초 기다린다. 기체 전원은 켜 둔 채로 끝나므로 바로 다시 실행할 수 있다.
+   `MAPF_POWER_OFF=1 docker/mapf.sh mirror ...`로 실행하면 끝난 뒤 무선으로 전원까지 끄고 응답이 없어진 것을 확인한다.
+   전원 끄기는 동글을 쓰므로, 끝나기 전에 mirror를 다시 켜면 실기체 서버가 동글을 열지 못한다.
 
 즉시 멈춰야 하면 `docker/mapf.sh estop <번호>`: 서버가 있으면 서버로, 없으면 Crazyradio로 직접 비상 정지를 보낸다.
 날던 기체는 그 자리에서 떨어지고, 이후 전원을 껐다 켜야 다시 쓸 수 있다.

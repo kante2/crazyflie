@@ -9,7 +9,7 @@
 #     shell                 컨테이너 셸 열기 (ROS 환경 설정됨)
 #
 #   실행 (Ctrl+C·stop·Gazebo/RViz 창 닫기 모두 같은 종료 처리. 실기체가 있으면
-#         시뮬레이션 종료 → 실기체 착륙 → 모터 정지 → 전원 끔. MAPF_POWER_OFF=0이면 전원은 켜 둠)
+#         시뮬레이션 종료 → 실기체 착륙 → 모터 정지. 전원은 켜 둔다. MAPF_POWER_OFF=1이면 무선으로 전원도 끔)
 #     sim                   시뮬레이션 5대만 (3.6m, mirror 설정, real:=none)
 #     mirror                시뮬레이션 5대 + 무선 응답하는 실기체가 따라 함 (real:=auto)
 #     mirror real:=cf3,cf5  지정한 실기체만 따라 함
@@ -60,7 +60,7 @@ cf_ros_env='source /opt/ros/jazzy/setup.bash && source /workspace/cf_ws/install/
 
 # 컨테이너 안에서 시뮬레이션 launch가 끝난 뒤 실행한다(작은따옴표 없이 유지).
 # 실기체 쪽(mirror_real.launch.py)은 별도 세션이라 시뮬레이션과 함께 죽지 않고,
-# mirror 노드가 시뮬레이션이 사라진 것을 보고 착륙 -> 모터 정지 -> 종료한다. 그 뒤 전원을 끈다.
+# mirror 노드가 시뮬레이션이 사라진 것을 보고 착륙 -> 모터 정지 -> 종료한다. MAPF_POWER_OFF=1이면 그 뒤 전원을 끈다.
 cf_finish='
   real="^/usr/bin/python3 /opt/ros/jazzy/bin/ros2 launch crazyflie_mapf mirror_real[.]launch[.]py"
   if pgrep -f "$real" >/dev/null; then
@@ -73,7 +73,7 @@ cf_finish='
   fi
   pkill -KILL -f "^(gz sim|/opt/ros/jazzy/lib/(rviz2|ros_gz_bridge)/|(/usr/bin/python3 )?/workspace/cf_ws/install/)" 2>/dev/null || true
   rm -f /tmp/mapf_real_plan.json
-  if [[ "${MAPF_POWER_OFF:-1}" == 1 ]]; then
+  if [[ "${MAPF_POWER_OFF:-0}" == 1 ]]; then
     python3 -m crazyflie_mapf.mirror.shutdown power-off 2>/dev/null | grep -v "^WARNING" || true
   else
     rm -f /tmp/mapf_real.json
@@ -91,7 +91,7 @@ cf_up() {
 cf_exec() {
   local tty=(-T)
   if [[ -t 0 && -t 1 ]]; then tty=(); fi
-  "${cf_compose[@]}" exec "${tty[@]}" ${DISPLAY:+--env "DISPLAY=$DISPLAY"} --env "MAPF_POWER_OFF=${MAPF_POWER_OFF:-1}" basic bash -c "$@"
+  "${cf_compose[@]}" exec "${tty[@]}" ${DISPLAY:+--env "DISPLAY=$DISPLAY"} --env "MAPF_POWER_OFF=${MAPF_POWER_OFF:-0}" basic bash -c "$@"
 }
 
 cf_control() {

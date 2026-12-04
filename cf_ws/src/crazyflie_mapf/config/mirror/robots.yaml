@@ -27,7 +27,7 @@ robots:
     type: cf21_sim
 
   cf4:
-    enabled: true
+    enabled: false
     uri: "radio://0/80/2M/E7E7E7E7E4"
     initial_position: [2.3, -1.1, 0.0]
     goal_position: [-2.3, 1.1, 1.0]
