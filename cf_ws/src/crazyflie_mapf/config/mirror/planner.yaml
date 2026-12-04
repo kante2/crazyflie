@@ -25,7 +25,7 @@ state_timeout: 0.5
 wall_timeout: 1.0
 command_ttl: 0.4
 # 실험 공간 경계 [m]. 실제 비행 공간(그물/벽 안쪽)에 맞춰 줄인다.
-bounds: [[-1.8, -1.8, 0.2], [1.8, 1.8, 2.0]]
+bounds: [[-3.0, -3.0, 0.2], [3.0, 3.0, 2.0]]
 arrival_radius: 0.12
 arrival_speed: 0.15
 takeoff_height: 1.0

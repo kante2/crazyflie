@@ -15,44 +15,44 @@ robots:
   cf2:
     enabled: true
     uri: "radio://0/80/2M/E7E7E7E7E2"
-    initial_position: [-1.5587, -1.9546, 0.0]
-    goal_position: [1.5587, 1.9546, 1.2]
+    initial_position: [-1.6, -2.0, 0.0]
+    goal_position: [1.6, 2.0, 1.2]
     type: cf21_sim
 
   cf3:
     enabled: true
     uri: "radio://0/80/2M/E7E7E7E7E3"
-    initial_position: [0.5563, -2.4373, 0.0]
-    goal_position: [-0.5563, 2.4373, 1.2]
+    initial_position: [0.6, -2.4, 0.0]
+    goal_position: [-0.6, 2.4, 1.2]
     type: cf21_sim
 
   cf4:
     enabled: true
     uri: "radio://0/80/2M/E7E7E7E7E4"
-    initial_position: [2.2524, -1.0847, 0.0]
-    goal_position: [-2.2524, 1.0847, 1.2]
+    initial_position: [2.3, -1.1, 0.0]
+    goal_position: [-2.3, 1.1, 1.2]
     type: cf21_sim
 
   cf5:
     enabled: true
     uri: "radio://0/80/2M/E7E7E7E7E5"
-    initial_position: [2.2524, 1.0847, 0.0]
-    goal_position: [-2.2524, -1.0847, 1.2]
+    initial_position: [2.3, 1.1, 0.0]
+    goal_position: [-2.3, -1.1, 1.2]
     type: cf21_sim
 
-  cf6:
-    enabled: true
-    uri: "radio://0/80/2M/E7E7E7E7E6"
-    initial_position: [0.5563, 2.4373, 0.0]
-    goal_position: [-0.5563, -2.4373, 1.2]
-    type: cf21_sim
+  # cf6:
+  #   enabled: true
+  #   uri: "radio://0/80/2M/E7E7E7E7E6"
+  #   initial_position: [0.6, 2.4, 0.0]
+  #   goal_position: [-0.6, -2.4, 1.2]
+  #   type: cf21_sim
 
-  cf7:
-    enabled: true
-    uri: "radio://0/80/2M/E7E7E7E7E7"
-    initial_position: [-1.5587, 1.9546, 0.0]
-    goal_position: [1.5587, -1.9546, 1.2]
-    type: cf21_sim
+  # cf7:
+  #   enabled: true
+  #   uri: "radio://0/80/2M/E7E7E7E7E7"
+  #   initial_position: [-1.6, 2.0, 0.0]
+  #   goal_position: [1.6, -2.0, 1.2]
+  #   type: cf21_sim
 
 # type에 해당하는 공통 기체 설정. 현재는 기존 SIL 실험과 같은 유형이다.
 robot_types:
