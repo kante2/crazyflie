@@ -7,7 +7,7 @@ from ..common.config import decode, encode
 from ..common.fleet import envelope, state_batch
 from ..common.ros import qos, ros_time, spin, timer
 from ..common.trajectory import load_experiment, trajectory_options
-from .functions import FleetManager
+from .functions import AutoLand, FleetManager
 
 
 class FleetManagerNode:
@@ -27,6 +27,8 @@ class FleetManagerNode:
         self.goals_pub = node.create_publisher(String, "/fleet/goals", qos())
         self.status_pub = node.create_publisher(String, "/fleet/status", qos())
         self.markers_pub = node.create_publisher(MarkerArray, "/trajectory/goals", qos())
+        self.control_pub = node.create_publisher(String, "/fleet/control", 10)
+        self.auto_land = AutoLand(settings["auto_land"], settings["auto_land_delay"])
         self.subscriptions = [
             node.create_subscription(String, "/fleet/states", self.receive_states, qos_profile_sensor_data),
             node.create_subscription(String, "/fleet/goal_request", self.request_goal, 10),
@@ -105,6 +107,9 @@ class FleetManagerNode:
         if snapshot["finished"] and not self.last_finished:
             self.node.get_logger().info(f"all destinations reached: {snapshot['mission_time']:.2f} simulation seconds")
         self.last_finished = snapshot["finished"]
+        if self.auto_land.update(snapshot["finished"], now):
+            self.node.get_logger().info("auto_land: all destinations reached, landing the fleet")
+            self.control_pub.publish(self._String(data=encode(dict(op="land"))))
 
 
 def main(args=None):

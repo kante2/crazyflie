@@ -377,10 +377,18 @@ class MultiDroneTrajectoryPlanner:
         else:
             status = 'BRAKING'
         if status != 'SOLVED':
-            synchronized = {name: dict(state, position=measured_positions[name], velocity=measured_velocities[name], stamp=now)
+            # Same nominal/event-reset rule as the solved path: a robot that is tracking normally
+            # brakes from its accepted reference, so repeated braking cannot ratchet a biased
+            # altitude measurement down to the floor. Its measured offset stays in the safety
+            # check as tracking uncertainty. Reset (or unplanned) robots brake from measurement.
+            nominal = {name for name, how in diagnostics['initialization'].items() if how == 'nominal'}
+            synchronized = {name: dict(state, stamp=now,
+                                       position=positions[name] if name in nominal else measured_positions[name],
+                                       velocity=velocities[name] if name in nominal else measured_velocities[name])
                             for name, state in states.items()}
             forecasts = self._brake(synchronized)
-            braking_states = {name: dict(state, _tracking_uncertainty=0.0) for name, state in states.items()}
+            braking_states = {name: dict(state, _tracking_uncertainty=state.get('_tracking_uncertainty', 0.0) if name in nominal else 0.0)
+                              for name, state in states.items()}
             minimum, collisions = self._validate(forecasts, braking_states)
             _, obstacle_collisions = self._obstacle_collisions(forecasts, braking_states)
             if collisions or obstacle_collisions or not self._bounded(forecasts, braking=True):

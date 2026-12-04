@@ -27,3 +27,6 @@ takeoff_duration: 3.0
 takeoff_timeout: 15.0
 land_height: 0.04
 land_duration: 3.0
+# 모든 목적지 도착 후 auto_land_delay초(시뮬레이션 시간) 호버한 뒤 전체 착륙한다. false면 호버를 유지한다.
+auto_land: true
+auto_land_delay: 2.0

@@ -21,7 +21,8 @@ from crazyflie_mapf.common.obstacles import box_sdf
 from crazyflie_mapf.common.trajectory import load_experiment, read_mapping
 
 
-def start(context, mode):
+def start(context, mode, cascade=True, require_start=False):
+    """cascade=False keeps the other processes alive when one exits (needed with real robots)."""
     directory = Path(LaunchConfiguration('config_dir').perform(context)).resolve()
     paths = {key: directory / filename for key, filename in (
         ('robots', 'robots.yaml'), ('planner', 'planner.yaml'), ('goals', 'goals.yaml'), ('obstacles', f'obstacles_{mode}.yaml'))}
@@ -53,7 +54,15 @@ def start(context, mode):
         gazebo_ip = str(simulation.get('gazebo_ip', '127.0.0.1'))
         ipaddress.IPv4Address(gazebo_ip)
         actions.append(SetEnvironmentVariable('GZ_IP', gazebo_ip))
-    if simulation['software_rendering']:
+    # software_rendering:=false uses the host GPU (start the container with docker/compose.gpu.yml).
+    software = context.launch_configurations.get('software_rendering', '')
+    if software:
+        if software.lower() not in ('true', 'false'):
+            raise ValueError('software_rendering은 true/false입니다.')
+        software = software.lower() == 'true'
+    else:
+        software = simulation['software_rendering']
+    if software:
         actions += [SetEnvironmentVariable('LIBGL_ALWAYS_SOFTWARE', '1'),
                     SetEnvironmentVariable('LIBGL_DRI3_DISABLE', '1')]
     else:
@@ -67,7 +76,7 @@ def start(context, mode):
         actions.append(SetEnvironmentVariable('PYTHONPATH', str(bindings_path) + os.pathsep + os.environ.get('PYTHONPATH', '')))
 
     def add(node, stop_on_exit=True):
-        if stop_on_exit:
+        if stop_on_exit and cascade:
             actions.append(RegisterEventHandler(OnProcessExit(
                 target_action=node, on_exit=[EmitEvent(event=Shutdown(reason='MAPF process exited'))])))
         actions.append(node)
@@ -84,8 +93,9 @@ def start(context, mode):
                  output='screen', parameters=[robots, server]))
 
     for executable in ['fleet_manager', 'trajectory_planner'] + (['drone_executor'] if operation == 'run' else []):
+        arguments = common + (['--require-start'] if executable == 'drone_executor' and require_start else [])
         add(Node(package='crazyflie_mapf', executable=executable, name=executable,
-                 arguments=common, output='screen', parameters=[{'use_sim_time': operation == 'run'}]))
+                 arguments=arguments, output='screen', parameters=[{'use_sim_time': operation == 'run'}]))
 
     # preview is an ideal model visualization and has no SIL/TF-driven Gazebo models.
     if gazebo and operation == 'run':
@@ -99,7 +109,9 @@ def start(context, mode):
         gz_launch = Path(get_package_share_directory('ros_gz_sim')) / 'launch/gz_sim.launch.py'
         actions.append(IncludeLaunchDescription(PythonLaunchDescriptionSource(str(gz_launch)),
             launch_arguments={'gz_args': f'-r -v 2 {"" if gazebo_gui else "-s "}--render-engine-gui {engine} {shlex.quote(str(world))}',
-                              'on_exit_shutdown': 'True'}.items()))
+                              # With real robots (cascade=False) closing the Gazebo window must not stop
+                              # the real server mid-flight; Gazebo only displays the SIL poses.
+                              'on_exit_shutdown': 'True' if cascade else 'False'}.items()))
         add(Node(package='ros_gz_bridge', executable='parameter_bridge', name='mapf_set_pose_bridge',
                  arguments=[f'/world/{world_name}/set_pose@ros_gz_interfaces/srv/SetEntityPose'], output='screen'))
         mesh = Path(get_package_share_directory('crazyflie_description')) / 'urdf/cf2_assembly_with_props.dae'
@@ -142,5 +154,6 @@ def generate_launch_description(mode="static"):
         DeclareLaunchArgument('gazebo', default_value='', description='true / false; empty uses simulation.yaml'),
         DeclareLaunchArgument('gazebo_gui', default_value='', description='true / false; empty uses simulation.yaml'),
         DeclareLaunchArgument('rviz', default_value='', description='true / false; empty uses simulation.yaml'),
+        DeclareLaunchArgument('software_rendering', default_value='', description='true / false (GPU); empty uses simulation.yaml'),
         OpaqueFunction(function=partial(start, mode=mode)),
     ])

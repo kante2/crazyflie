@@ -107,3 +107,26 @@ class FleetManager:
             mission_time=(self.completed_at if self.completed_at is not None else now) - self.started_at
             if self.started_at is not None else 0.0,
         )
+
+
+class AutoLand:
+    """Request one fleet landing once every destination stays reached for `delay` seconds."""
+
+    def __init__(self, enabled, delay):
+        self.enabled, self.delay = enabled, float(delay)
+        self.finished_at = None
+        self.requested = False
+
+    def update(self, finished, now):
+        """Return True exactly once, when the landing should be requested."""
+        if not self.enabled or self.requested:
+            return False
+        if not finished:
+            self.finished_at = None  # a new goal was assigned before landing
+            return False
+        if self.finished_at is None:
+            self.finished_at = now
+        if now - self.finished_at >= self.delay:
+            self.requested = True
+            return True
+        return False

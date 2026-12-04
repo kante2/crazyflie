@@ -9,7 +9,7 @@ from .functions import FleetExecutor, StateEstimator, norm
 class DroneExecutorNode:
     """Use the existing Crazyswarm node instead of creating one node per robot."""
 
-    def __init__(self, stack, homes, settings):
+    def __init__(self, stack, homes, settings, require_start=False):
         from geometry_msgs.msg import PoseStamped
         from rclpy.clock import Clock, ClockType
         from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
@@ -30,6 +30,8 @@ class DroneExecutorNode:
         self.phase_started = self.now()
         self.stable_since = None
         self.land_requested = False
+        # Hardware runs wait for an explicit {"op": "start"} before takeoff.
+        self.start_requested = not require_start
         self.last_state_publish = None
         self._last_warning = 0.0
         self._String = String
@@ -45,6 +47,8 @@ class DroneExecutorNode:
             self.subscriptions.append(self.node.create_subscription(PoseStamped, f"/{name}/pose", lambda msg, robot=name: self._pose(robot, msg), qos_profile_sensor_data))
         self.timer = self.node.create_timer(1.0 / settings["stream_rate"], self.tick, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.node.get_logger().info(f"fleet executor: {', '.join(self.names)}, {settings['stream_rate']:g} Hz common loop")
+        if require_start:
+            self.node.get_logger().info('waiting for {"op": "start"} on /fleet/control before takeoff')
 
     def now(self):
         return self.node.get_clock().now().nanoseconds / 1e9
@@ -106,10 +110,26 @@ class DroneExecutorNode:
     def _control(self, message):
         try:
             data = json.loads(message.data)
-            if isinstance(data, dict) and data.get("op") == "land":
-                self.land_requested = True
         except (ValueError, TypeError):
-            pass
+            return
+        op = data.get("op") if isinstance(data, dict) else None
+        if op == "land":
+            self.land_requested = True
+        elif op == "start" and not self.land_requested:
+            if not self.start_requested:
+                self.node.get_logger().info("start requested")
+            self.start_requested = True
+        elif op == "emergency":
+            self._emergency()
+
+    def _emergency(self):
+        """Cut motors on every Crazyflie; they must be power-cycled afterwards."""
+        if self.phase == "EMERGENCY":
+            return
+        self.stack.allcfs.emergency()
+        self.executor.invalidate("EMERGENCY")
+        self._phase("EMERGENCY", self.now())
+        self.node.get_logger().error("EMERGENCY: motors stopped, power-cycle the Crazyflies")
 
     def _phase(self, phase, now):
         self.phase, self.phase_started = phase, now
@@ -143,9 +163,13 @@ class DroneExecutorNode:
         now = self.now()
         fresh = self._fresh(now)
         states = self.estimator.states
-        if self.phase == "WAITING_POSE":
+        if self.phase == "EMERGENCY":
+            pass
+        elif self.phase == "WAITING_POSE":
             if self.land_requested:
                 self._phase("LANDED", now)
+            elif not self.start_requested:
+                self.stable_since = None
             elif fresh and all(norm(states[name]["velocity"]) < 0.1 for name in self.names):
                 if self.stable_since is None:
                     self.stable_since = now
@@ -161,7 +185,8 @@ class DroneExecutorNode:
                 self._phase("AIRBORNE", now)
             elif now - self.phase_started > self.settings["takeoff_timeout"]:
                 self._phase("TAKEOFF_FAILED", now)
-        elif self.phase == "TAKEOFF_FAILED" and self.land_requested:
+        elif self.phase == "TAKEOFF_FAILED":
+            # Do not leave a partially airborne fleet hovering without a plan.
             self._land(now)
         elif self.phase == "AIRBORNE" and self.land_requested:
             self.executor.invalidate("LAND_REQUESTED")
@@ -202,7 +227,7 @@ def main(args=None):
     settings, homes = load_dmpc_settings(opt.config), load_robot_positions(opt.robots)
     stack = DroneStack()
     try:
-        DroneExecutorNode(stack, homes, settings)
+        DroneExecutorNode(stack, homes, settings, require_start=opt.require_start)
         rclpy.spin(stack.allcfs)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass

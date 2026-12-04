@@ -34,6 +34,10 @@ def load_dmpc_settings(path):
         raise ValueError("DMPC 설정은 YAML 매핑이어야 합니다.")
     settings = dict(defaults, **data)
     for name, default in defaults.items():
+        if isinstance(default, bool):
+            if type(settings[name]) is not bool:
+                raise ValueError(f"{name}: true/false가 필요합니다.")
+            continue
         if isinstance(default, (int, float)):
             value = settings[name]
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or (value < 0 if name == "collision_margin" else value <= 0):
@@ -137,4 +141,6 @@ def trajectory_options(args=None):
     parser.add_argument("--goals", default=str(config / "goals.yaml"))
     parser.add_argument("--obstacles", default=str(config / "obstacles_static.yaml"))
     parser.add_argument("--preview", action="store_true")
+    parser.add_argument("--require-start", action="store_true",
+                        help="wait for {\"op\": \"start\"} on /fleet/control before takeoff")
     return parser.parse_args(remove_ros_args(sys.argv)[1:] if args is None else args)

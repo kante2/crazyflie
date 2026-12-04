@@ -232,3 +232,27 @@ def test_waiting_envelope_advances_sequence_without_unsafe_commands():
     assert waiting['sequence'] == 1
     assert waiting['diagnostics']['reason'] == 'not all robots airborne'
     assert planner.waiting(.2)['sequence'] == 2
+
+
+def test_repeated_braking_with_tracking_bias_does_not_ratchet_altitude(monkeypatch):
+    """SIL hovers ~0.1 m below its setpoint. Braking every tick must not walk the reference down."""
+    planner = MultiDroneTrajectoryPlanner()
+    goals = {'cf1': (2, 0, 1.2)}
+    previous = planner.plan(states({'cf1': (-2, 0, 1.2)}), goals, 0)
+    assert previous['status'] == 'SOLVED'
+    # From now on every QP fails, so each tick is a braking batch.
+    monkeypatch.setattr(planner.qp, 'solve', lambda *args, **kwargs: (None, 'forced failure'))
+    for tick in range(1, 30):
+        now = tick*.2
+        nominal = sample_trajectory(previous['trajectories']['cf1'], .2)
+        measured = states({'cf1': np.asarray(nominal['position'])+[0, 0, -.1]}, now, {'cf1': nominal['velocity']})
+        batch = planner.plan(measured, goals, now)
+        assert batch['status'] == 'BRAKING'
+        assert batch['diagnostics']['initialization']['cf1'] == 'nominal'
+        np.testing.assert_allclose(batch['trajectories']['cf1']['positions'][0], nominal['position'], atol=1e-8)
+        previous = batch
+    assert np.asarray(previous['trajectories']['cf1']['positions'])[:, 2] == pytest.approx(1.2)
+    # A large disturbance is an event reset: braking starts from the measurement again.
+    disturbed = states({'cf1': np.asarray(nominal['position'])+[0, 0, -.3]}, now+.2, {'cf1': (0, 0, 0)})
+    reset = planner.plan(disturbed, goals, now+.2)
+    np.testing.assert_allclose(reset['trajectories']['cf1']['positions'][0], disturbed['cf1']['position'])

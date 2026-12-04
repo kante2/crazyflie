@@ -140,3 +140,32 @@ def test_unchanged_completed_goal_request_preserves_revision_and_completion_time
     manager.request_goal("cf1", manager.goals["cf1"]["position"], 2.0)
     assert manager.snapshot(2.0) == previous
     assert manager.completed_at == completed_at
+
+
+def test_auto_land_requests_one_landing_after_the_delay():
+    from crazyflie_mapf.fleet.functions import AutoLand
+    auto = AutoLand(True, 2.0)
+    assert not auto.update(False, 0.0)
+    assert not auto.update(True, 1.0)
+    assert not auto.update(True, 2.9)
+    assert auto.update(True, 3.0)
+    assert not auto.update(True, 10.0)  # only once
+
+
+def test_auto_land_restarts_when_a_new_goal_arrives_and_can_be_disabled():
+    from crazyflie_mapf.fleet.functions import AutoLand
+    auto = AutoLand(True, 2.0)
+    auto.update(True, 0.0)
+    assert not auto.update(False, 1.0)  # new goal before landing
+    assert not auto.update(True, 2.0)
+    assert auto.update(True, 4.0)
+    assert not AutoLand(False, 2.0).update(True, 100.0)
+
+
+def test_auto_land_setting_must_be_boolean(tmp_path):
+    import pytest
+    from crazyflie_mapf.common.trajectory import load_dmpc_settings
+    assert load_dmpc_settings(tmp_path.joinpath('ok.yaml').write_text('auto_land: false\n') and tmp_path / 'ok.yaml')['auto_land'] is False
+    (tmp_path / 'bad.yaml').write_text('auto_land: 1\n')
+    with pytest.raises(ValueError):
+        load_dmpc_settings(tmp_path / 'bad.yaml')
