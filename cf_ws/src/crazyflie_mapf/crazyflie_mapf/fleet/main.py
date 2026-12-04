@@ -115,7 +115,7 @@ class FleetManagerNode:
 def main(args=None):
     import rclpy
     opt = trajectory_options(args)
-    _, settings, homes, goals = load_experiment(opt.robots, opt.config, opt.goals, opt.obstacles)
+    _, settings, homes, goals = load_experiment(opt.robots, opt.config, opt.obstacles)
     rclpy.init()
     node = rclpy.create_node("fleet_manager")
     FleetManagerNode(node, homes, settings, goals)

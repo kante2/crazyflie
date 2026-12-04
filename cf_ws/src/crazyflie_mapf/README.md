@@ -9,8 +9,7 @@ PBS 핵심 `priority.py`와 `priority_demo`도 유지하지만, DMPC 비행에�
 ```text
 crazyflie_mapf/
 ├── config/
-│   ├── robots.yaml           # 사용 기체, 연결 주소, 초기 위치
-│   ├── goals.yaml            # 기체별 목적지
+│   ├── robots.yaml           # 사용 기체, 연결 주소, 초기 위치, 목적지
 │   ├── obstacles_none.yaml   # 장애물 없음
 │   ├── obstacles_static.yaml # 고정 박스의 위치·크기
 │   ├── obstacles_dynamic.yaml # 움직이는 박스의 왕복 경로·주기
@@ -18,7 +17,7 @@ crazyflie_mapf/
 │   ├── simulation.yaml       # SIL 제어기, 화면, 파일 경로
 │   ├── visualization.rviz    # RViz 표시와 카메라
 │   ├── world.sdf             # 바닥·조명 (장애물은 YAML에서 생성)
-│   ├── hardware/             # 실기체 전용 설정 (robots, planner, goals, 장애물, mocap, hardware.yaml)
+│   ├── hardware/             # 실기체 전용 설정 (robots, planner, 장애물, mocap, hardware.yaml)
 │   └── mirror/               # 시뮬레이션 + 실기체 따라 하기 설정 (mirror.yaml)
 ├── launch/
 │   ├── no_obstacles.launch.py
@@ -45,12 +44,22 @@ Python 의존성은 NumPy, SciPy, PyYAML, OSQP 1.x이며 기존 basic 이미지�
 
 ## 설정
 
-- **robots.yaml**: `enabled`, `uri`, `initial_position: [x, y, z]`, `type`을 기체별로 지정한다.
+- **robots.yaml**: `enabled`, `uri`, `initial_position: [x, y, z]`, `goal_position: [x, y, z]`, `type`을 기체별로 지정한다.
   좌표는 `all.reference_frame` 기준이며 단위는 m다. Crazyradio는 IP 대신
   `radio://동글번호/채널/전송속도/기체주소`를 사용한다. 기본 주소는 예시다.
   이전 `crazyflies.yaml`은 `robots.yaml`로 이름을 변경했다.
-- **goals.yaml**: `frame: world`와 `goals: {cf1: [x, y, z], ...}`로 목적지를 지정한다.
-  초기 위치에서 자동 계산하지 않는다. 비활성 기체의 목적지는 무시한다.
+  `goal_position`은 활성 기체마다 필요하며 초기 위치에서 자동 계산하지 않는다.
+  비활성 기체의 목적지는 무시한다. 이전 `goals.yaml`은 없애고 이 항목으로 옮겼다.
+
+  ```yaml
+  robots:
+    cf2:
+      enabled: true
+      uri: "radio://0/80/2M/E7E7E7E7E2"
+      initial_position: [-0.3708, -1.1413, 0.0]
+      goal_position: [0.3708, 1.1413, 1.0]
+      type: cf21_sim
+  ```
 - **obstacles_none/static/dynamic.yaml**: 각 launch가 해당 모드의 파일만 읽는다.
   기존 `obstacles.yaml`은 `obstacles_static.yaml`로 이름을 변경했다.
 - **planner.yaml**: `speed`, `acceleration`, `deceleration`, `horizontal_separation`,
@@ -61,7 +70,7 @@ Python 의존성은 NumPy, SciPy, PyYAML, OSQP 1.x이며 기존 basic 이미지�
   `software_rendering`, `sim.controller` 등을 지정한다. 상대 파일 경로는 config 폴더 기준이다.
   `gazebo_ip: 127.0.0.1`은 같은 PC의 Gazebo 프로세스 간 통신 주소다.
 
-기체 추가 시 robots와 goals에 같은 이름을 추가한다. 2대/4대로 제한한 코드는 없지만
+기체 추가 시 robots.yaml에 `initial_position`과 `goal_position`을 함께 적는다. 2대/4대로 제한한 코드는 없지만
 현재 기본 설정은 7대이며 계산 비용은 기체 수에 따라 증가한다.
 목적지 누락, 좌표계 불일치, 경계 밖/겹치는 목적지, 겹치는 이륙 위치는 시작 전에 거부한다.
 `sim.visualizations.rviz.enabled`는 TF 위치 피드백 때문에 true로 유지한다.
@@ -262,7 +271,7 @@ SIL에서 5대 교차가 모두 도착했다(BRAKING 없음, 임무 시간 약 9
    기체 이름(cf1...)은 QTM rigid body 이름과 같아야 한다. **기본값은 cf1 한 대만 켜져 있다.**
 2. `config/hardware/motion_capture.yaml`: `hostname`을 QTM PC의 IP로 바꾼다.
 3. `config/hardware/planner.yaml`의 `bounds`를 실제 비행 공간(그물/벽 안쪽)에 맞춘다.
-4. `config/hardware/goals.yaml`: 켠 기체의 목적지. 경계 안, 서로 충분히 떨어져 있어야 한다.
+4. `config/hardware/robots.yaml`의 `goal_position`: 켠 기체의 목적지. 경계 안, 서로 충분히 떨어져 있어야 한다.
 5. 배터리 충전, 프로펠러·마커 상태, Crazyradio 연결을 확인한다. 한 동글당 3~4대를 권장한다.
 
 설정이 잘못되면(목적지 누락, 경계 밖, 겹치는 위치, `*_sim` 기체 유형, 동적 장애물) launch 시작 전에 거부한다.

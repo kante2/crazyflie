@@ -18,7 +18,7 @@ crazyflie_mapf/crazyflie_mapf  — 파이썬 패키지 설명
 1. 전체 데이터 흐름
 -------------------
 
-   config/*.yaml (robots, goals, planner, obstacles)
+   config/*.yaml (robots[+goal_position], planner, obstacles)
           │
           ▼
    ┌──────────────┐  /fleet/goals        ┌───────────────────┐
@@ -163,7 +163,7 @@ crazyflie_mapf/crazyflie_mapf  — 파이썬 패키지 설명
   fleet.py             /fleet/states, /fleet/goals 메시지 형식 검증
   ros.py               QoS(TRANSIENT_LOCAL), STEADY 타이머, spin, ROS 시간
   markers.py           RViz 마커 생성과 드론별 색상
-  trajectory.py        YAML 로딩(load_experiment: robots/planner/goals/obstacles
+  trajectory.py        YAML 로딩(load_experiment: robots(목적지 포함)/planner/obstacles
                        를 시작 전에 전부 검증), 공통 명령줄 인자
   obstacles.py         박스 장애물 로딩, 왕복(ping_pong) 운동 계산,
                        박스를 감싸는 보수적 타원체, 목적지/이륙 경로 검사

@@ -51,8 +51,8 @@ def start(context):
     if mode not in ('none', 'static'):
         raise ValueError('실기체 obstacles는 none 또는 static입니다. 동적 장애물은 실물 추적이 없어 지원하지 않습니다.')
     paths = {key: directory / filename for key, filename in (
-        ('robots', 'robots.yaml'), ('planner', 'planner.yaml'), ('goals', 'goals.yaml'), ('obstacles', f'obstacles_{mode}.yaml'))}
-    robots, settings, homes, _ = load_experiment(paths['robots'], paths['planner'], paths['goals'], paths['obstacles'])
+        ('robots', 'robots.yaml'), ('planner', 'planner.yaml'), ('obstacles', f'obstacles_{mode}.yaml'))}
+    robots, settings, homes, _ = load_experiment(paths['robots'], paths['planner'], paths['obstacles'])
     if mode == 'none' and settings['obstacles']:
         raise ValueError('장애물 없는 모드에서는 obstacles: []를 사용하세요.')
     if any('motion' in o for o in settings['obstacles']):
@@ -81,7 +81,7 @@ def start(context):
                         output='screen', parameters=[robots, server]))
 
     common = ['--robots', str(paths['robots']), '--config', str(paths['planner']),
-              '--goals', str(paths['goals']), '--obstacles', str(paths['obstacles'])]
+              '--obstacles', str(paths['obstacles'])]
     for executable in ('fleet_manager', 'trajectory_planner', 'drone_executor'):
         arguments = common + (['--require-start'] if executable == 'drone_executor' and require_start else [])
         actions.append(Node(package='crazyflie_mapf', executable=executable, name=executable,
@@ -98,7 +98,7 @@ def start(context):
 def generate_launch_description():
     config = str(Path(get_package_share_directory('crazyflie_mapf')) / 'config/hardware')
     return LaunchDescription([
-        DeclareLaunchArgument('config_dir', default_value=config, description='Folder with hardware robots/planner/goals/obstacles/hardware.yaml'),
+        DeclareLaunchArgument('config_dir', default_value=config, description='Folder with hardware robots/planner/obstacles/hardware.yaml'),
         DeclareLaunchArgument('obstacles', default_value='none', description='none / static'),
         DeclareLaunchArgument('backend', default_value='', description='cpp / cflib; empty uses hardware.yaml'),
         DeclareLaunchArgument('mocap', default_value='', description='true / false; empty uses hardware.yaml'),

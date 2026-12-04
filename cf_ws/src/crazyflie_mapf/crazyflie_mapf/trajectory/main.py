@@ -105,7 +105,7 @@ class TrajectoryPlannerNode:
 def main(args=None):
     import rclpy
     opt = trajectory_options(args)
-    _, settings, homes, _ = load_experiment(opt.robots, opt.config, opt.goals, opt.obstacles)
+    _, settings, homes, _ = load_experiment(opt.robots, opt.config, opt.obstacles)
     rclpy.init()
     node = rclpy.create_node("multi_drone_trajectory_planner")
     TrajectoryPlannerNode(node, homes, settings, opt.preview)

@@ -80,7 +80,7 @@ def test_mode_configs_and_entrypoints(mode, count, moving):
 def test_seven_drones_avoid_moving_box_and_arrive(initial_time):
     cfg = config_directory()
     _, settings, homes, goals = load_experiment(*(cfg / name for name in (
-        'robots.yaml', 'planner.yaml', 'goals.yaml', 'obstacles_dynamic.yaml')))
+        'robots.yaml', 'planner.yaml', 'obstacles_dynamic.yaml')))
     planner = MultiDroneTrajectoryPlanner(settings)
     states = {n: dict(position=[*p[:2], 1.2], velocity=[0,0,0], stamp=initial_time) for n,p in homes.items()}
     box = settings["obstacles"][0]

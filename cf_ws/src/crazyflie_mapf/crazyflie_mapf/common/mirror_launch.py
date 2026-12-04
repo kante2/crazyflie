@@ -121,9 +121,9 @@ def start(context):
     if mode not in ('none', 'static', 'dynamic'):
         raise ValueError('obstacles는 none / static / dynamic입니다.')
     paths = {key: directory / filename for key, filename in (
-        ('robots', 'robots.yaml'), ('planner', 'planner.yaml'), ('goals', 'goals.yaml'),
+        ('robots', 'robots.yaml'), ('planner', 'planner.yaml'),
         ('obstacles', f'obstacles_{mode}.yaml'), ('mirror', 'mirror.yaml'))}
-    _, settings, homes, _ = load_experiment(paths['robots'], paths['planner'], paths['goals'], paths['obstacles'])
+    _, settings, homes, _ = load_experiment(paths['robots'], paths['planner'], paths['obstacles'])
     if LaunchConfiguration('operation').perform(context) != 'run':
         raise ValueError('mirror 모드는 operation:=run만 지원합니다.')
     config = read_mapping(paths['mirror'])

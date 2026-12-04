@@ -25,8 +25,8 @@ def start(context, mode, cascade=True, require_start=False):
     """cascade=False keeps the other processes alive when one exits (needed with real robots)."""
     directory = Path(LaunchConfiguration('config_dir').perform(context)).resolve()
     paths = {key: directory / filename for key, filename in (
-        ('robots', 'robots.yaml'), ('planner', 'planner.yaml'), ('goals', 'goals.yaml'), ('obstacles', f'obstacles_{mode}.yaml'))}
-    robots, settings, homes, _ = load_experiment(paths['robots'], paths['planner'], paths['goals'], paths['obstacles'])
+        ('robots', 'robots.yaml'), ('planner', 'planner.yaml'), ('obstacles', f'obstacles_{mode}.yaml'))}
+    robots, settings, homes, _ = load_experiment(paths['robots'], paths['planner'], paths['obstacles'])
     if mode == 'none' and settings['obstacles']:
         raise ValueError('장애물 없는 모드에서는 obstacles: []를 사용하세요.')
     if mode == 'static' and any('motion' in o for o in settings['obstacles']):
@@ -81,7 +81,7 @@ def start(context, mode, cascade=True, require_start=False):
                 target_action=node, on_exit=[EmitEvent(event=Shutdown(reason='MAPF process exited'))])))
         actions.append(node)
 
-    common = ['--robots', str(paths['robots']), '--config', str(paths['planner']), '--goals', str(paths['goals']), '--obstacles', str(paths['obstacles'])]
+    common = ['--robots', str(paths['robots']), '--config', str(paths['planner']), '--obstacles', str(paths['obstacles'])]
     if operation == 'preview':
         common.append('--preview')
     else:

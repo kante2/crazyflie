@@ -92,7 +92,7 @@ def load_robot_positions(path):
             for name, robot in data["robots"].items() if robot["enabled"]}
 
 
-def load_experiment(robots_path, planner_path, goals_path, obstacles_path=None):
+def load_experiment(robots_path, planner_path, obstacles_path=None):
     """Validate the complete experiment before launching any simulator processes."""
     from ..fleet.functions import FleetManager
 
@@ -116,14 +116,11 @@ def load_experiment(robots_path, planner_path, goals_path, obstacles_path=None):
         low, high = settings["bounds"]
         if not all(low[i] <= homes[name][i] <= high[i] for i in (0, 1)) or not 0 <= homes[name][2] <= settings["takeoff_height"]:
             raise ValueError(f"{name}: 초기 위치는 XY 경계 안, 지면~이륙 높이 사이여야 합니다.")
-    data = read_mapping(goals_path)
-    if data.get("frame") != frame or not isinstance(data.get("goals"), dict):
-        raise ValueError("goals의 frame과 목적지 매핑을 확인하세요.")
-    if set(data["goals"]) - set(robots["robots"]):
-        raise ValueError("goals에 등록되지 않은 기체가 있습니다.")
-    if set(homes) - set(data["goals"]):
-        raise ValueError("모든 활성 기체의 목적지가 필요합니다.")
-    goals = FleetManager(homes, settings).validate_goals({r: data["goals"][r] for r in homes})
+    # Each enabled robot carries its own goal_position (same frame as initial_position).
+    missing = [r for r in homes if "goal_position" not in robots["robots"][r]]
+    if missing:
+        raise ValueError(f"활성 기체의 goal_position이 필요합니다: {', '.join(missing)}")
+    goals = FleetManager(homes, settings).validate_goals({r: robots["robots"][r]["goal_position"] for r in homes})
     # Takeoff is vertical: reject starting columns that already violate separation.
     airborne = {r: (*p[:2], settings["takeoff_height"]) for r, p in homes.items()}
     FleetManager(homes, settings).validate_goals(airborne)
@@ -138,7 +135,6 @@ def trajectory_options(args=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default=str(config / "planner.yaml"))
     parser.add_argument("--robots", default=str(config / "robots.yaml"))
-    parser.add_argument("--goals", default=str(config / "goals.yaml"))
     parser.add_argument("--obstacles", default=str(config / "obstacles_static.yaml"))
     parser.add_argument("--preview", action="store_true")
     parser.add_argument("--require-start", action="store_true",

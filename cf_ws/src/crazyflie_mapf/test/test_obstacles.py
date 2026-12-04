@@ -17,7 +17,7 @@ from crazyflie_mapf.trajectory.functions import MultiDroneTrajectoryPlanner, sam
 
 def experiment():
     p = config_directory()
-    return load_experiment(*(p / f for f in ('robots.yaml', 'planner.yaml', 'goals.yaml', 'obstacles_static.yaml')))
+    return load_experiment(*(p / f for f in ('robots.yaml', 'planner.yaml', 'obstacles_static.yaml')))
 
 
 @pytest.mark.parametrize('change', [

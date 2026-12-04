@@ -12,7 +12,7 @@ from crazyflie_mapf.common.trajectory import load_experiment
 @pytest.fixture
 def config(tmp_path):
     source = Path(__file__).resolve().parents[1] / 'config'
-    for name in ('robots.yaml', 'goals.yaml', 'planner.yaml'):
+    for name in ('robots.yaml', 'planner.yaml'):
         shutil.copy2(source / name, tmp_path / name)
     return tmp_path
 
@@ -25,7 +25,7 @@ def edit(directory, filename, change):
 
 
 def load(directory):
-    return load_experiment(directory / 'robots.yaml', directory / 'planner.yaml', directory / 'goals.yaml')
+    return load_experiment(directory / 'robots.yaml', directory / 'planner.yaml')
 
 
 def test_default_seven_drone_crossing(config):
@@ -36,7 +36,7 @@ def test_default_seven_drone_crossing(config):
 
 
 def test_explicit_goal_is_not_replaced_by_mirrored_start(config):
-    edit(config, 'goals.yaml', lambda d: d['goals'].update(cf1=[2.4, 1.0, 1.2]))
+    edit(config, 'robots.yaml', lambda d: d['robots']['cf1'].update(goal_position=[2.4, 1.0, 1.2]))
     _, _, _, goals = load(config)
     assert goals['cf1'] == (2.4, 1.0, 1.2)
 
@@ -48,12 +48,20 @@ def test_disabled_drone_is_removed_from_homes_and_goals(config):
     assert 'cf4' not in homes and 'cf4' not in goals
 
 
+def test_disabled_drone_needs_no_goal(config):
+    def disable(d):
+        d['robots']['cf4'].update(enabled=False)
+        del d['robots']['cf4']['goal_position']
+    edit(config, 'robots.yaml', disable)
+    _, _, homes, goals = load(config)
+    assert 'cf4' not in homes and 'cf4' not in goals
+
+
 @pytest.mark.parametrize('filename,change', [
-    ('goals.yaml', lambda d: d['goals'].pop('cf1')),
-    ('goals.yaml', lambda d: d['goals'].update(cf9=[0, 0, 1.2])),
-    ('goals.yaml', lambda d: d.update(frame='wrong_frame')),
-    ('goals.yaml', lambda d: d['goals'].update(cf1=[99, 0, 1.2])),
-    ('goals.yaml', lambda d: d['goals'].update(cf1=d['goals']['cf2'])),
+    ('robots.yaml', lambda d: d['robots']['cf1'].pop('goal_position')),
+    ('robots.yaml', lambda d: d['robots']['cf1'].update(goal_position=[0, 1.2])),
+    ('robots.yaml', lambda d: d['robots']['cf1'].update(goal_position=[99, 0, 1.2])),
+    ('robots.yaml', lambda d: d['robots']['cf1'].update(goal_position=d['robots']['cf2']['goal_position'])),
     ('robots.yaml', lambda d: d['robots']['cf1'].update(enabled='false')),
     ('robots.yaml', lambda d: d['robots']['cf1'].update(uri=d['robots']['cf2']['uri'])),
     ('robots.yaml', lambda d: d['robots']['cf1'].update(initial_position=d['robots']['cf2']['initial_position'])),

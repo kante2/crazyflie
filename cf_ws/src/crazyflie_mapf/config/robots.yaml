@@ -1,4 +1,5 @@
-# 기체 주소와 초기 위치. 반경 2.5 m 원 둘레의 7대 SIL 시뮬레이션 예시다.
+# 기체 주소, 초기 위치, 목적지. 반경 2.5 m 원 둘레의 7대 SIL 시뮬레이션 예시다.
+# goal_position은 활성 기체마다 필요하다. enabled: false인 기체의 목적지는 무시한다.
 fileversion: 3
 
 robots:
@@ -8,42 +9,49 @@ robots:
     # radio://<동글 번호>/<채널>/<전송 속도>/<기체 주소>
     uri: "radio://0/80/2M/E7E7E7E7E1"
     initial_position: [-2.5, 0.0, 0.0]  # world 기준 [x, y, z], 단위 m
+    goal_position: [2.5, 0.0, 1.2]      # 목적지 world [x, y, z], 단위 m
     type: cf21_sim
 
   cf2:
     enabled: true
     uri: "radio://0/80/2M/E7E7E7E7E2"
     initial_position: [-1.5587, -1.9546, 0.0]
+    goal_position: [1.5587, 1.9546, 1.2]
     type: cf21_sim
 
   cf3:
     enabled: true
     uri: "radio://0/80/2M/E7E7E7E7E3"
     initial_position: [0.5563, -2.4373, 0.0]
+    goal_position: [-0.5563, 2.4373, 1.2]
     type: cf21_sim
 
   cf4:
     enabled: true
     uri: "radio://0/80/2M/E7E7E7E7E4"
     initial_position: [2.2524, -1.0847, 0.0]
+    goal_position: [-2.2524, 1.0847, 1.2]
     type: cf21_sim
 
   cf5:
     enabled: true
     uri: "radio://0/80/2M/E7E7E7E7E5"
     initial_position: [2.2524, 1.0847, 0.0]
+    goal_position: [-2.2524, -1.0847, 1.2]
     type: cf21_sim
 
   cf6:
     enabled: true
     uri: "radio://0/80/2M/E7E7E7E7E6"
     initial_position: [0.5563, 2.4373, 0.0]
+    goal_position: [-0.5563, -2.4373, 1.2]
     type: cf21_sim
 
   cf7:
     enabled: true
     uri: "radio://0/80/2M/E7E7E7E7E7"
     initial_position: [-1.5587, 1.9546, 0.0]
+    goal_position: [1.5587, -1.9546, 1.2]
     type: cf21_sim
 
 # type에 해당하는 공통 기체 설정. 현재는 기존 SIL 실험과 같은 유형이다.

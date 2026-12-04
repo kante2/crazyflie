@@ -4,6 +4,7 @@
 # 반드시 실제 값으로 바꿀 것:
 #   - uri: radio://<동글 번호>/<채널>/<전송 속도>/<기체 주소>
 #   - initial_position: 실제로 놓은 위치 (Qualisys world 좌표, m). 실제 위치와 0.1m 이상 다르면 안 된다.
+#   - goal_position: 목적지 [x, y, z] (world, m). bounds 안, 서로 충분히 떨어져야 한다.
 #   - 기체 이름(cf1...)은 QTM rigid body 이름과 같아야 pose가 연결된다.
 #
 # 처음에는 cf1 한 대만 켜서 시험하고, 2대 → 3대 → 5대 순서로 enabled를 늘린다.
@@ -16,30 +17,35 @@ robots:
     enabled: true
     uri: "radio://0/80/2M/E7E7E7E7E1"
     initial_position: [-1.2, 0.0, 0.0]
+    goal_position: [1.2, 0.0, 1.0]
     type: cf21_active
 
   cf2:
     enabled: false
     uri: "radio://0/80/2M/E7E7E7E7E2"
     initial_position: [-0.3708, -1.1413, 0.0]
+    goal_position: [0.3708, 1.1413, 1.0]
     type: cf21_active
 
   cf3:
     enabled: false
     uri: "radio://0/80/2M/E7E7E7E7E3"
     initial_position: [0.9708, -0.7053, 0.0]
+    goal_position: [-0.9708, 0.7053, 1.0]
     type: cf21_active
 
   cf4:
     enabled: false
     uri: "radio://0/80/2M/E7E7E7E7E4"
     initial_position: [0.9708, 0.7053, 0.0]
+    goal_position: [-0.9708, -0.7053, 1.0]
     type: cf21_active
 
   cf5:
     enabled: false
     uri: "radio://0/80/2M/E7E7E7E7E5"
     initial_position: [-0.3708, 1.1413, 0.0]
+    goal_position: [0.3708, -1.1413, 1.0]
     type: cf21_active
 
 robot_types:
